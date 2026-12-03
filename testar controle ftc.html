@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Testador de controle para FTC</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;700&display=swap">
+<style>
+:root{--bg:#E6E9ED;--sf:#F7F8FA;--ink:#17202B;--mu:#5B6672;--ln:#C5CBD3;--bl:#1F5FBF;--on:#1E7A46;--am:#8A5A00;--rd:#C0392B;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12171E;--sf:#1B222B;--ink:#E6EAEF;--mu:#9AA5B1;--ln:#2E3844;--bl:#6BA2F0;--on:#5FCB8A;--am:#E5B04A;--rd:#F07A6C;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12171E;--sf:#1B222B;--ink:#E6EAEF;--mu:#9AA5B1;--ln:#2E3844;--bl:#6BA2F0;--on:#5FCB8A;--am:#E5B04A;--rd:#F07A6C;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+code,.mono{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace}
+main{max-width:820px;margin:0 auto;padding:20px 16px 56px}
+h1{font-size:1.8rem;line-height:1.15;margin:8px 0 4px}h2{font-size:1.1rem;margin:20px 0 8px}
+p{margin:0 0 10px}.sub{color:var(--mu)}
+.box{background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:14px;margin:12px 0}
+#st{font-weight:700;border-left:5px solid var(--am);padding:10px 12px}
+#st.ok{border-left-color:var(--on)}
+#last{font-size:1.15rem;min-height:3.4em}
+#last b{color:var(--bl)}
+.row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.5fr) 60px;gap:8px;align-items:center;padding:7px 8px;border-bottom:1px solid var(--ln);position:relative}
+.row:last-child{border:0}
+.row .bar{position:absolute;left:0;bottom:0;height:3px;background:var(--on);width:0}
+.row.on{background:color-mix(in srgb,var(--on) 22%,transparent)}
+.row .v{text-align:right;font-weight:700}.row.on .v{color:var(--on)}
+.row code{font-size:.85rem;overflow-wrap:anywhere}
+.hd{color:var(--mu);font-size:.8rem;font-weight:700}
+.sticks{display:flex;gap:16px;flex-wrap:wrap}
+.pad{width:130px;height:130px;border:2px solid var(--ln);border-radius:50%;position:relative;background:var(--bg)}
+.pad i{position:absolute;width:18px;height:18px;margin:-9px;border-radius:50%;background:var(--bl);left:50%;top:50%}
+.stick{text-align:center;font-size:.85rem}
+.warn{color:var(--rd);font-weight:700}
+</style>
+</head>
+<body>
+<main>
+<h1>Testador de controle para FTC</h1>
+<p class="sub">Conecte o controle, aperte qualquer botão e veja qual nome ele tem no código do robô.</p>
+
+<div class="box" id="st" role="status">Nenhum controle detectado. Ligue o controle (USB ou Bluetooth) e aperte um botão.</div>
+
+<h2>Último botão apertado</h2>
+<div class="box" id="last" aria-live="polite">Aperte um botão no controle.</div>
+
+<h2>Botões e gatilhos</h2>
+<div class="box" style="padding:4px">
+<div class="row hd"><span>Botão no controle</span><span>Nome no código</span><span style="text-align:right">Valor</span></div>
+<div id="rows"></div>
+</div>
+
+<h2>Analógicos</h2>
+<div class="box sticks">
+<div class="stick"><div class="pad"><i id="dl"></i></div><div>Esquerdo<br><code id="tl">x 0.00  y 0.00</code></div></div>
+<div class="stick"><div class="pad"><i id="dr"></i></div><div>Direito<br><code id="tr">x 0.00  y 0.00</code></div></div>
+<p class="sub" style="flex:1;min-width:200px">No FTC, empurrar para cima dá <b>y negativo</b>, igual aqui. O código usa <code>gamepad1.left_stick_x</code>, <code>left_stick_y</code>, <code>right_stick_x</code> e <code>right_stick_y</code>.</p>
+</div>
+
+<h2>Botões extras (L4, R4 e outros)</h2>
+<div class="box" id="extra"><span class="sub">Nenhum botão extra detectado.</span></div>
+
+<h2>Como ler os valores</h2>
+<div class="box">
+<p><b>false / solto</b> = botão não apertado. <b>true / apertado</b> = apertado agora. Botões comuns só têm esses dois estados.</p>
+<p><b>L2 e R2</b> são números de 0.00 a 1.00 (quanto você apertou), por isso no código se compara com um limite, como <code>gamepad1.right_trigger &gt; 0.5</code>.</p>
+<p class="warn">Limite desta página: ela mostra como o computador enxerga o controle. O celular do Driver Station pode se comportar um pouco diferente, e botões extras como L4 e R4 podem não chegar ao robô. Se o seu controle tiver modo XInput, use esse modo.</p>
+</div>
+</main>
+<script>
+const B=[[0,"A (✕)","a"],[1,"B (○)","b"],[2,"X (□)","x"],[3,"Y (△)","y"],[4,"L1","left_bumper"],[5,"R1","right_bumper"],[6,"L2 (gatilho)","left_trigger"],[7,"R2 (gatilho)","right_trigger"],[10,"L3 (clicar analógico E)","left_stick_button"],[11,"R3 (clicar analógico D)","right_stick_button"],[12,"D-pad cima","dpad_up"],[13,"D-pad baixo","dpad_down"],[14,"D-pad esquerda","dpad_left"],[15,"D-pad direita","dpad_right"],[9,"Start / Options","start"],[8,"Back / Share","back"],[16,"Home / PS","guide"]];
+const $=s=>document.querySelector(s);
+const rows=$('#rows');
+B.forEach(b=>{const r=document.createElement('div');r.className='row';r.innerHTML='<span>'+b[1]+'</span><code>gamepad1.'+b[2]+'</code><span class="v mono">–</span><span class="bar"></span>';rows.appendChild(r);b.push(r);});
+let prev={},gp=null;
+function show(g){
+const st=$('#st');st.className='box ok';
+st.textContent='Conectado: '+g.id+(g.mapping==='standard'?'':'  (atenção: mapeamento não padrão, nomes podem não bater)');
+}
+function pick(){const l=navigator.getGamepads?[...navigator.getGamepads()]:[];return l.find(x=>x&&x.connected)||null;}
+function loop(){
+const g=pick();
+if(g){if(!gp||gp.index!==g.index){show(g);prev={};}gp=g;
+B.forEach(b=>{const x=g.buttons[b[0]];if(!x)return;const on=x.pressed||x.value>.05;
+const r=b[3];r.classList.toggle('on',on);
+r.querySelector('.v').textContent=(b[2].endsWith('trigger'))?x.value.toFixed(2):(on?'true':'false');
+r.querySelector('.bar').style.width=(x.value*100)+'%';
+if(on&&!prev[b[0]]){$('#last').innerHTML='Você apertou <b>'+b[1]+'</b><br>No código: <code>gamepad1.'+b[2]+'</code>'+(b[2].endsWith('trigger')?' (número de 0 a 1)':' (true enquanto apertado)');}
+prev[b[0]]=on;});
+const ex=[];
+for(let i=17;i<g.buttons.length;i++){const x=g.buttons[i];if(x.pressed){ex.push(i);if(!prev['e'+i])$('#last').innerHTML='Botão de índice <b>'+i+'</b>: não tem nome padrão no FTC (provável L4/R4). Remapeie no app do controle.';prev['e'+i]=true;}else prev['e'+i]=false;}
+$('#extra').innerHTML=g.buttons.length>17?('O controle informa '+(g.buttons.length-17)+' botão(ões) além do padrão.'+(ex.length?' Apertados agora: índice '+ex.join(', ')+'.':' Aperte-os para testar.')):'<span class="sub">Nenhum botão extra detectado. Se L4/R4 não mexem em nada, o controle não os envia como botões separados.</span>';
+const a=g.axes;
+[['l',0,1],['r',2,3]].forEach(([k,ix,iy])=>{const x=a[ix]||0,y=a[iy]||0;
+$('#d'+k).style.transform='translate('+(x*46)+'px,'+(y*46)+'px)';
+$('#t'+k).textContent='x '+x.toFixed(2)+'  y '+y.toFixed(2);});
+}else if(gp){gp=null;const st=$('#st');st.className='box';st.textContent='Controle desconectado. Aperte um botão para reconectar.';}
+requestAnimationFrame(loop);}
+window.addEventListener('gamepadconnected',e=>{gp=null;});
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
