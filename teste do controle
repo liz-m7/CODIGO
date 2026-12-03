@@ -1,0 +1,21 @@
+package org.firstinspires.ftc.teamcode;
+
+import com.qualcomm.robotcore.eventloop.opmode.OpMode;
+import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+
+@TeleOp(name = "Teste Controle")
+public class TesteControle extends OpMode {
+    @Override public void init() { }
+
+    @Override public void loop() {
+        telemetry.addData("Stick E x,y", "%.2f, %.2f", gamepad1.left_stick_x, gamepad1.left_stick_y);
+        telemetry.addData("Stick D x,y", "%.2f, %.2f", gamepad1.right_stick_x, gamepad1.right_stick_y);
+        telemetry.addData("L1 / R1", "%b / %b", gamepad1.left_bumper, gamepad1.right_bumper);
+        telemetry.addData("L2 / R2", "%.2f / %.2f", gamepad1.left_trigger, gamepad1.right_trigger);
+        telemetry.addData("L3 / R3", "%b / %b", gamepad1.left_stick_button, gamepad1.right_stick_button);
+        telemetry.addData("a b x y", "%b %b %b %b", gamepad1.a, gamepad1.b, gamepad1.x, gamepad1.y);
+        telemetry.addData("dpad", "%b %b %b %b", gamepad1.dpad_up, gamepad1.dpad_down, gamepad1.dpad_left, gamepad1.dpad_right);
+        telemetry.addData("start / back", "%b / %b", gamepad1.start, gamepad1.back);
+        telemetry.update();
+    }
+}
